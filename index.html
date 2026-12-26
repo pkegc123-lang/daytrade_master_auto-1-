@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>當沖達人｜真實台股關卡挑戰</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .tw-up {
+      color: #f87171;
+    }
+    .tw-down {
+      color: #4ade80;
+    }
+    .tw-flat {
+      color: #cbd5e1;
+    }
+    .btn-buy {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      box-shadow: 0 6px 20px -4px rgba(220, 38, 38, 0.55);
+      transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-buy:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+    .btn-buy:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .btn-sell {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      box-shadow: 0 6px 20px -4px rgba(22, 163, 74, 0.55);
+      transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-sell:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+    .btn-sell:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .card-surface {
+      background: #111827;
+      border: 1px solid #1f2937;
+    }
+    .flash-up {
+      animation: flashRed 0.45s ease;
+    }
+    .flash-down {
+      animation: flashGreen 0.45s ease;
+    }
+    @keyframes flashRed {
+      0% { background-color: rgba(239, 68, 68, 0.28); }
+      100% { background-color: transparent; }
+    }
+    @keyframes flashGreen {
+      0% { background-color: rgba(34, 197, 94, 0.28); }
+      100% { background-color: transparent; }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-black text-white text-sm shadow">
+          沖
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight flex items-center gap-2 flex-wrap">
+            當沖達人
+            <span id="headerSubBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">2026-12-24 真實股價 · 本金100萬</span>
+          </h1>
+        </div>
+      </div>
+
+      <!-- Right Utilities -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="helpBtn"
+          type="button"
+          title="遊戲說明"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1"
+          aria-label="遊戲說明"
+        >
+          ❓ 說明
+        </button>
+        <button
+          id="muteBtn"
+          type="button"
+          title="開關音效"
+          class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-sm transition"
+          aria-label="切換音效"
+        >
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Stock / Stage Pills -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <span id="chipsLabel" class="text-[11px] text-slate-400 shrink-0 mr-1">關卡選擇：</span>
+      <div id="quickChips" class="flex items-center gap-1.5"></div>
+      <div id="totalBonusPill" class="ml-auto shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 tabular hidden sm:flex items-center gap-1">
+        累計獎金 <span id="headerTotalBonus">NT$ 0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastInner" class="px-4 py-2 rounded-xl text-sm font-semibold shadow-xl border bg-slate-900/95 border-slate-700 text-white"></div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+    <!-- Left Column: Quote + Chart + Trade Log -->
+    <section class="lg:col-span-8 flex flex-col gap-4">
+      <!-- Stock Header Card -->
+      <div class="card-surface rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="stockSymbol" class="text-sm font-bold px-2 py-0.5 rounded bg-slate-800 text-sky-400 tabular">2330</span>
+              <h2 id="stockName" class="text-xl sm:text-2xl font-black tracking-tight">台積電</h2>
+              <span id="marketStatusBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">盤中交易中</span>
+            </div>
+            <div class="text-xs text-slate-400 mt-1 flex flex-wrap gap-x-3 gap-y-1 tabular">
+              <span>昨收 <strong id="metaLastClose" class="text-slate-200">2,065.00</strong></span>
+              <span>開盤 <strong id="metaOpen" class="text-slate-200">2,100.00</strong></span>
+              <span>當日高 <strong id="metaHigh" class="text-red-400">2,140.00</strong></span>
+              <span>當日低 <strong id="metaLow" class="text-green-400">2,095.00</strong></span>
+              <span>收盤量 <strong id="metaVol" class="text-slate-200">14,491 張</strong></span>
+            </div>
+          </div>
+
+          <div id="priceBox" class="text-right px-3 py-1 rounded-xl">
+            <div class="text-3xl sm:text-4xl font-black tabular tracking-tight leading-none" id="currentPrice">2,105.00</div>
+            <div class="text-sm font-bold tabular mt-1 flex items-center justify-end gap-2">
+              <span id="priceChange">+40.00</span>
+              <span id="priceChangePct">(+1.94%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Time Progress & Controls -->
+        <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs text-slate-300 tabular">
+            <span class="font-semibold text-amber-400" id="simClock">09:05</span>
+            <div class="w-32 sm:w-48 h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="timeProgress" class="h-full bg-gradient-to-r from-sky-500 to-indigo-400 transition-all duration-150" style="width: 0%;"></div>
+            </div>
+            <span class="text-slate-500">13:30</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="playPauseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition">
+              暫停
+            </button>
+            <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-slate-800 text-xs" id="speedGroup">
+              <button type="button" data-speed="1" class="speed-btn px-2 py-0.5 rounded-md font-semibold text-slate-400 hover:text-white">1x</button>
+              <button type="button" data-speed="2" class="speed-btn px-2 py-0.5 rounded-md font-semibold bg-sky-600 text-white">2x</button>
+              <button type="button" data-speed="5" class="speed-btn px-2 py-0.5 rounded-md font-semibold text-slate-400 hover:text-white">5x</button>
+              <button type="button" data-speed="10" class="speed-btn px-2 py-0.5 rounded-md font-semibold text-slate-400 hover:text-white">10x</button>
+            </div>
+            <button id="restartBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition">
+              重開盤
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Chart Card -->
+      <div class="card-surface rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
+        <!-- Live Chart HUD: Invested / PnL / Return % -->
+        <div class="grid grid-cols-3 gap-2 tabular">
+          <div class="bg-slate-900/85 border border-slate-800 rounded-xl px-3 py-2 flex flex-col justify-center">
+            <span class="text-[11px] text-slate-400">目前投入金額</span>
+            <div class="flex items-baseline gap-1.5 flex-wrap">
+              <strong id="chartInvested" class="text-sm sm:text-base font-black text-sky-300">NT$ 0</strong>
+              <span id="chartPosHint" class="text-[10px] font-semibold text-slate-400">空手</span>
+            </div>
+          </div>
+          <div class="bg-slate-900/85 border border-slate-800 rounded-xl px-3 py-2 flex flex-col justify-center">
+            <span class="text-[11px] text-slate-400">目前損益金額</span>
+            <strong id="chartPnl" class="text-sm sm:text-base font-black tw-flat">NT$ 0</strong>
+          </div>
+          <div class="bg-slate-900/85 border border-slate-800 rounded-xl px-3 py-2 flex flex-col justify-center">
+            <span class="text-[11px] text-slate-400">目前報酬率</span>
+            <strong id="chartReturnPct" class="text-sm sm:text-base font-black tw-flat">0.00%</strong>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5 bg-slate-400 border-t border-dashed border-slate-300"></span> 昨收平盤</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5 bg-amber-400"></span> 持倉均價</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-red-500"></span> 買點 (B)</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-green-500"></span> 賣點 (S)</span>
+          </div>
+          <span id="hoverReadout" class="tabular text-slate-300 hidden sm:inline">移動滑鼠查看點位</span>
+        </div>
+        <div id="chartWrap" class="relative w-full h-56 sm:h-64 lg:h-72 select-none">
+          <canvas id="priceChart" class="w-full h-full block rounded-xl"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Column: Trading Panel + Live PnL -->
+        <aside class="lg:col-span-4 flex flex-col gap-3">
+      <!-- One-Click Order Pad -->
+      <div class="card-surface rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-bold text-slate-200">極速下單（免填張數）</span>
+          <span id="orderLotBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-sky-300">固定 1 張 · 1x</span>
+        </div>
+
+        <!-- Leverage Reward Selector -->
+        <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-2 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-purple-300 font-bold">⚡ 槓桿倍率（過關獎勵解鎖）</span>
+            <span id="leverageHint" class="text-slate-400 tabular">損益放大 1x</span>
+          </div>
+          <div id="leverageGroup" class="grid grid-cols-5 gap-1"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button id="buyBtn" type="button" class="btn-buy rounded-2xl py-3.5 px-3 flex flex-col items-center justify-center text-white font-black cursor-pointer">
+            <span class="text-xl tracking-wide">買進 1 張</span>
+            <span id="buyBtnPrice" class="text-xs font-semibold opacity-90 mt-1 tabular">@ 2,105.00</span>
+            <span class="text-[10px] font-medium opacity-75 mt-1.5 px-1.5 py-0.5 rounded bg-black/20">快捷鍵 B / ↑</span>
+          </button>
+
+          <button id="sellBtn" type="button" class="btn-sell rounded-2xl py-3.5 px-3 flex flex-col items-center justify-center text-white font-black cursor-pointer">
+            <span class="text-xl tracking-wide">賣出 1 張</span>
+            <span id="sellBtnPrice" class="text-xs font-semibold opacity-90 mt-1 tabular">@ 2,105.00</span>
+            <span class="text-[10px] font-medium opacity-75 mt-1.5 px-1.5 py-0.5 rounded bg-black/20">快捷鍵 S / ↓</span>
+          </button>
+        </div>
+
+        <button id="closeAllBtn" type="button" disabled class="w-full py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 text-sm font-bold transition">
+          一鍵平倉（清空目前部位）· C
+        </button>
+
+        <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/60 rounded-xl p-3 border border-slate-800/80">
+          <div class="font-semibold text-slate-300 mb-1">遊戲規則說明</div>
+          <ul class="space-y-1 list-disc list-inside">
+            <li>支援先買後賣（做多）與先賣後買（放空當沖）。</li>
+            <li>每次點擊固定成交 <strong>1 張（1,000 股）</strong>，即時結算損益。</li>
+            <li>稅費模式依台股標準：手續費 <strong>0.1425%</strong>（最低 20 元）、當沖證交稅 <strong>0.15%</strong>（賣出計收）。</li>
+            <li>初始本金固定 <strong>NT$ 1,000,000</strong>，過關與 A/S 評級可解鎖 <strong>2x～20x 槓桿倍率</strong>放大獲利與風險。</li>
+            <li>共 5 關，全數採用 <strong>2026-12-24 真實台股盤中走勢</strong>，波動逐關加劇；超越目標可獲 <strong>A / S 級獎勵加成</strong>。</li>
+            <li>13:30 收盤時將自動強制平倉並產出本局結算單。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Total PnL Hero Card -->
+      <div class="card-surface rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400">總損益（淨額）</span>
+          <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="feeToggle" type="checkbox" checked class="accent-sky-500 w-3.5 h-3.5 rounded" />
+            <span>含當沖稅費</span>
+          </label>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-2">
+          <div>
+            <div id="totalPnl" class="text-3xl sm:text-4xl font-black tabular tracking-tight tw-flat">NT$ 0</div>
+            <div class="text-xs font-bold tabular mt-0.5 flex items-center gap-2">
+              <span class="text-slate-400">報酬率</span>
+              <span id="returnPct" class="tw-flat">0.00%</span>
+              <span id="liveGradeBadge" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 hidden">未達標</span>
+            </div>
+          </div>
+          <span id="pnlTag" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 shrink-0">平手</span>
+        </div>
+
+        <!-- Stage Target Progress -->
+        <div id="stageGoalBox" class="bg-slate-900/80 border border-amber-500/25 rounded-xl p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-[11px] tabular">
+            <span class="font-bold text-amber-300" id="stageGoalTitle">第 1 關目標：+5.0%</span>
+            <span class="text-slate-400" id="stageBonusHint">A: +8% · S: +12%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden relative">
+            <div id="stageProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-red-500 transition-all duration-150" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 tabular">
+            <span id="stageVolHint">波動等級：★☆☆☆☆</span>
+            <span id="stageBonusEarned" class="text-amber-300 font-semibold">預估獎勵：+0</span>
+          </div>
+        </div>
+
+        <!-- Capital Limit Box -->
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-800/80 flex flex-col gap-1.5 text-xs tabular">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">可用資金 / 本金 100 萬</span>
+            <strong id="availCapital" class="text-sky-300">NT$ 1,000,000</strong>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="capitalUsedBar" class="h-full bg-sky-500 transition-all duration-150" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-500">
+            <span id="usedCapitalText">已佔用 NT$ 0 (0%)</span>
+            <span id="maxLotsHint">現價最多可開 — 張</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-xs tabular">
+          <div class="bg-slate-900/70 rounded-xl p-2.5">
+            <div class="text-slate-400 mb-0.5">已實現損益</div>
+            <div id="realizedPnl" class="text-sm font-bold tw-flat">0</div>
+          </div>
+          <div class="bg-slate-900/70 rounded-xl p-2.5">
+            <div class="text-slate-400 mb-0.5">未實現損益</div>
+            <div id="unrealizedPnl" class="text-sm font-bold tw-flat">0</div>
+          </div>
+          <div class="bg-slate-900/70 rounded-xl p-2.5">
+            <div class="text-slate-400 mb-0.5">手續費＋證交稅</div>
+            <div id="totalFees" class="text-sm font-bold text-amber-300">0</div>
+          </div>
+          <div class="bg-slate-900/70 rounded-xl p-2.5">
+            <div class="text-slate-400 mb-0.5">目前淨部位</div>
+            <div id="positionText" class="text-sm font-bold text-slate-200">空手 (0 張)</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs px-1 tabular">
+          <span class="text-slate-400">持倉均價</span>
+          <span id="avgPrice" class="font-bold text-amber-300">—</span>
+        </div>
+        <div class="flex items-center justify-between text-xs px-1 tabular">
+          <span class="text-slate-400">1 張參考市值</span>
+          <span id="lotValue" class="font-semibold text-slate-300">NT$ 2,105,000</span>
+        </div>
+      </div>
+
+      <!-- Session Stats -->
+      <div class="card-surface rounded-2xl p-4 grid grid-cols-3 gap-2 text-center tabular">
+        <div class="bg-slate-900/60 rounded-xl p-2">
+          <div class="text-[11px] text-slate-400">勝率</div>
+          <div id="statWinRate" class="text-sm font-bold text-slate-200 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-xl p-2">
+          <div class="text-[11px] text-slate-400">最佳單筆</div>
+          <div id="statBest" class="text-sm font-bold tw-flat mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-xl p-2">
+          <div class="text-[11px] text-slate-400">最差單筆</div>
+          <div id="statWorst" class="text-sm font-bold tw-flat mt-0.5">0</div>
+        </div>
+      </div>
+        </aside>
+  </main>
+
+  <!-- Welcome / Intro Modal -->
+  <div id="introModal" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4">
+    <div class="card-surface rounded-2xl max-w-lg w-full max-h-[90dvh] shadow-2xl border border-slate-700 flex flex-col overflow-hidden">
+      <div class="overflow-y-auto flex-1 min-h-0 p-4 sm:p-5 flex flex-col gap-3">
+        <div class="text-center">
+          <div class="w-10 h-10 mx-auto rounded-xl bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center font-black text-white text-xl shadow-lg mb-1.5">
+            沖
+          </div>
+          <h2 class="text-xl font-black text-white tracking-tight">歡迎來到「當沖達人」</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">在 09:05–13:30 盤中波動中抓住高低點，挑戰最高報酬率！</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="font-bold text-sky-300 mb-0.5">⚡ 極速單鍵下單</div>
+            <p class="text-slate-300 leading-snug">免填張數，點一次就是<strong>買進 1 張</strong>或<strong>賣出 1 張</strong>（支援先買後賣與先賣後買放空）。</p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="font-bold text-amber-300 mb-0.5">💰 本金 100 萬限制</div>
+            <p class="text-slate-300 leading-snug">初始資金固定 <strong>NT$ 1,000,000</strong>，開新倉不可超過可用資金。</p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="font-bold text-red-300 mb-0.5">🏆 5 關真實股價挑戰</div>
+            <p class="text-slate-300 leading-snug">嚴選 5 檔 <strong id="introDataDate">2026-12-24 真實台股</strong>，過關可解鎖 <strong>2x～20x 槓桿倍率</strong>與獎金加成！</p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="font-bold text-emerald-300 mb-0.5">⌨️ 常用快捷鍵</div>
+            <p class="text-slate-300 leading-snug"><code class="px-1 bg-slate-800 rounded">B</code>/<code class="px-1 bg-slate-800 rounded">↑</code> 買進、<code class="px-1 bg-slate-800 rounded">S</code>/<code class="px-1 bg-slate-800 rounded">↓</code> 賣出、<code class="px-1 bg-slate-800 rounded">C</code> 平倉、<code class="px-1 bg-slate-800 rounded">Space</code> 暫停。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="shrink-0 px-4 sm:px-5 py-3 border-t border-slate-800 bg-slate-900/80">
+        <button id="introStartStageBtn" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-sm font-black shadow-lg transition">
+          開始挑戰第 1 關 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Briefing Modal -->
+  <div id="briefingModal" class="fixed inset-0 z-[55] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4">
+    <div class="card-surface rounded-2xl max-w-md w-full max-h-[90dvh] shadow-2xl border border-amber-500/40 flex flex-col overflow-hidden">
+      <div class="overflow-y-auto flex-1 min-h-0 p-4 sm:p-5 flex flex-col gap-3">
+        <div class="text-center">
+          <span id="briefStagePill" class="inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 mb-1.5">
+            第 1 關｜新手熱身
+          </span>
+          <h3 id="briefStockTitle" class="text-xl font-black text-white">2609 陽明</h3>
+          <p id="briefVolText" class="text-[11px] text-slate-400 mt-0.5">波動等級：★☆☆☆☆（振幅 1.16%）</p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2 text-xs tabular">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">基準昨收價 / 1張約</span>
+            <strong id="briefBasePrice" class="text-white">60.20 元（NT$ 60,200）</strong>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">本關本金 / 目前槓桿</span>
+            <strong id="briefCapAndLev" class="text-sky-300">100 萬 · 1x</strong>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">過關解鎖槓桿獎勵</span>
+            <strong id="briefUnlockLev" class="text-purple-300">解鎖 2x 槓桿</strong>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-slate-800">
+            <span class="text-amber-300 font-bold">🎯 過關目標 (B 級)</span>
+            <strong id="briefTargetB" class="text-amber-300 text-sm">+0.05%（+NT$ 500）</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs tabular">
+          <div class="bg-red-500/10 border border-red-500/30 rounded-xl p-2 text-center">
+            <div class="text-red-300 font-bold text-[11px]">A 級獎勵門檻</div>
+            <div id="briefTierA" class="text-white font-black">+0.15%</div>
+            <div id="briefBonusA" class="text-amber-300 text-[10px]">獎勵 +NT$ 5,000</div>
+          </div>
+          <div class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-2 text-center">
+            <div class="text-amber-300 font-bold text-[11px]">S 級股神門檻</div>
+            <div id="briefTierS" class="text-white font-black">+0.3%</div>
+            <div id="briefBonusS" class="text-amber-300 text-[10px]">獎勵 +NT$ 15,000</div>
+          </div>
+        </div>
+
+        <p id="briefTip" class="text-[11px] text-slate-400 text-center leading-snug">
+          點擊「開始本關」後立即開盤（09:05），13:30 收盤自動平倉結算。
+        </p>
+      </div>
+
+      <div class="shrink-0 px-4 sm:px-5 py-3 border-t border-slate-800 bg-slate-900/80">
+        <button id="briefStartBtn" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-sm font-black shadow-lg transition">
+          開始本關
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Closing Summary Modal -->
+  <div id="summaryModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4">
+    <div class="card-surface rounded-2xl max-w-md w-full max-h-[90dvh] shadow-2xl border border-slate-700 flex flex-col overflow-hidden">
+      <div class="overflow-y-auto flex-1 min-h-0 p-4 sm:p-5 flex flex-col gap-3">
+        <div class="text-center">
+          <div id="modalRankWrap" class="hidden mb-1.5">
+            <div id="modalRankEmblem" class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-3xl font-black shadow-lg border-2 bg-amber-400 text-slate-950 border-amber-200">S</div>
+            <div id="modalRankTitle" class="text-xs font-black text-amber-300 mt-1 tracking-wide">傳奇股神</div>
+          </div>
+          <div id="modalEmoji" class="text-3xl mb-1">🔔</div>
+          <h3 id="modalHeading" class="text-lg font-black text-white">13:30 收盤結算</h3>
+          <p id="modalSubtitle" class="text-[11px] text-slate-400 mt-0.5">2609 陽明｜已自動平倉所有部位</p>
+        </div>
+
+        <div id="modalCommentBox" class="hidden bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-200 leading-snug text-center">
+          <span id="modalCommentText">表現不錯！</span>
+        </div>
+
+        <div class="bg-slate-900/80 rounded-xl p-3 text-center border border-slate-800 flex flex-col items-center gap-0.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">本局淨損益</span>
+            <span id="modalGradeBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 hidden">—</span>
+          </div>
+          <div id="modalNetPnl" class="text-2xl sm:text-3xl font-black tabular tw-flat">NT$ 0</div>
+          <div id="modalReturnRow" class="text-[11px] font-bold tabular text-slate-300">報酬率 0.00%</div>
+        </div>
+
+        <div id="modalBonusBox" class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2 text-xs flex items-center justify-between tabular hidden">
+          <span class="text-amber-200 font-semibold">🎁 關卡獎勵加成</span>
+          <strong id="modalBonusAmt" class="text-amber-300 text-sm">+NT$ 0</strong>
+        </div>
+
+        <div id="modalLeverageBox" class="bg-purple-500/15 border border-purple-400/40 rounded-xl p-2 text-xs flex items-center justify-between tabular hidden">
+          <span class="text-purple-200 font-semibold">⚡ 新解鎖槓桿獎勵</span>
+          <strong id="modalLeverageAmt" class="text-purple-300 text-sm">5x 倍率</strong>
+        </div>
+
+        <div id="modalNextTeaser" class="hidden bg-gradient-to-r from-sky-950/90 to-indigo-950/90 border border-sky-500/35 rounded-xl p-2.5 text-xs flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold text-sky-300 tracking-wide">NEXT STAGE 已解鎖</div>
+            <div id="modalNextName" class="text-sm font-black text-white mt-0.5">第 2 關｜0050 元大台灣50</div>
+            <div id="modalNextMeta" class="text-[11px] text-slate-300 mt-0.5">波動升級 · 目標 +10%</div>
+          </div>
+          <span class="text-lg shrink-0">🔥</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs tabular">
+          <div class="bg-slate-900/60 rounded-xl p-2.5 flex justify-between">
+            <span class="text-slate-400">交易次數</span>
+            <strong id="modalTrades" class="text-white">0 筆</strong>
+          </div>
+          <div class="bg-slate-900/60 rounded-xl p-2.5 flex justify-between">
+            <span class="text-slate-400">平倉勝率</span>
+            <strong id="modalWinRate" class="text-white">—</strong>
+          </div>
+          <div class="bg-slate-900/60 rounded-xl p-2.5 flex justify-between">
+            <span class="text-slate-400">已實現毛利</span>
+            <strong id="modalGross" class="text-white">0</strong>
+          </div>
+          <div class="bg-slate-900/60 rounded-xl p-2.5 flex justify-between">
+            <span class="text-slate-400">總稅費</span>
+            <strong id="modalFees" class="text-amber-300">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="shrink-0 px-4 sm:px-5 py-3 border-t border-slate-800 bg-slate-900/80 flex gap-2">
+        <button id="modalCloseBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition">
+          查看走勢圖
+        </button>
+        <button id="modalReplayBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold transition">
+          再玩一局
+        </button>
+        <button id="modalNextBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black transition hidden">
+          下一關 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Mobile / Narrow-Pane Trade Bar -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur border-t border-slate-800 px-3 py-2 flex items-center gap-2 shadow-2xl">
+    <button id="mobileBuyBtn" type="button" class="btn-buy flex-1 py-2.5 rounded-xl text-white font-black text-sm leading-tight">
+      買進 1 張 <span id="mobileBuyPrice" class="block text-[10px] font-semibold opacity-90 tabular">@ —</span>
+    </button>
+    <button id="mobileSellBtn" type="button" class="btn-sell flex-1 py-2.5 rounded-xl text-white font-black text-sm leading-tight">
+      賣出 1 張 <span id="mobileSellPrice" class="block text-[10px] font-semibold opacity-90 tabular">@ —</span>
+    </button>
+    <button id="mobileCloseBtn" type="button" disabled class="px-3 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/15 disabled:opacity-35 text-amber-300 font-bold text-xs shrink-0">
+      平倉
+    </button>
+  </div>
+
+  <footer class="max-w-7xl w-full mx-auto px-3 sm:px-5 pb-20 lg:pb-5 pt-1 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+    <span id="footerDataNote">資料來源：2026-12-24 台股盤中 5 分鐘實際成交價快照（陽明、0050、廣達、鴻海、富邦金，僅供模擬遊戲娛樂）。</span>
+    <span>快捷鍵：B/↑ 買進 · S/↓ 賣出 · C 平倉 · Space 暫停</span>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 2026-12-24 Real Taiwan Stock Intraday Data (49 snapshots, 09:05 - 13:30)
+    // Source: Google Finance search results
+    // =========================================================================
+    const TIMESTAMPS = [
+      '09:05','09:10','09:15','09:20','09:25','09:35','09:40','09:45','09:50','09:55',
+      '10:00','10:05','10:10','10:15','10:20','10:30','10:35','10:40','10:45','10:50',
+      '10:55','11:00','11:05','11:10','11:15','11:25','11:30','11:35','11:40','11:45',
+      '11:50','11:55','12:00','12:05','12:10','12:20','12:25','12:30','12:35','12:40',
+      '12:45','12:50','12:55','13:00','13:05','13:15','13:20','13:25','13:30'
+    ];
+
+    const STOCKS = {
+      '2330': {
+        symbol: '2330',
+        name: '台積電',
+        lastClose: 2065,
+        open: 2100,
+        high: 2140,
+        low: 2095,
+        volumeLots: 14491,
+        prices: [
+          2105,2100,2105,2110,2110,2105,2110,2120,2120,2120,
+          2120,2115,2115,2110,2115,2120,2120,2120,2125,2130,
+          2130,2130,2125,2125,2135,2125,2130,2125,2125,2125,
+          2120,2120,2120,2115,2115,2120,2125,2120,2120,2120,
+          2125,2120,2120,2120,2120,2120,2115,2125,2120
+        ]
+      },
+      '2317': {
+        symbol: '2317',
+        name: '鴻海',
+        lastClose: 219.5,
+        open: 221,
+        high: 225,
+        low: 219,
+        volumeLots: 24257,
+        prices: [
+          220.5,221,220,220,219,220,219.5,220.5,221.5,222,
+          221.5,221.5,221.5,221.5,222,222.5,223,222.5,223.5,224.5,
+          224.5,225,224,224.5,224.5,224.5,224,224,223.5,223,
+          223.5,223.5,222.5,223,223,223.5,224.5,224.5,224,224,
+          224,224,224,223.5,224,224,224,223.5,225
+        ]
+      },
+      '2454': {
+        symbol: '2454',
+        name: '聯發科',
+        lastClose: 3510,
+        open: 3600,
+        high: 3645,
+        low: 3510,
+        volumeLots: 5133,
+        prices: [
+          3610,3635,3620,3590,3580,3595,3600,3615,3610,3610,
+          3590,3585,3585,3585,3580,3580,3565,3565,3565,3585,
+          3575,3570,3550,3545,3545,3535,3535,3510,3525,3535,
+          3525,3525,3525,3520,3520,3530,3530,3530,3530,3525,
+          3520,3520,3530,3530,3525,3515,3520,3535,3515
+        ]
+      },
+      '2603': {
+        symbol: '2603',
+        name: '長榮',
+        lastClose: 256.5,
+        open: 257.5,
+        high: 259.5,
+        low: 255.5,
+        volumeLots: 4867,
+        prices: [
+          258,258,258,258,258,257,256.5,257,256.5,256.5,
+          255.5,257,257,257.5,257.5,257.5,257.5,258,258,258.5,
+          258,258,257.5,257.5,258,257,257.5,257.5,257.5,257,
+          258,258.5,258.5,258,258.5,259,259,258.5,259,258,
+          259,258.5,258,258.5,258.5,257.5,257.5,257.5,256
+        ]
+      },
+      '2382': {
+        symbol: '2382',
+        name: '廣達',
+        lastClose: 289.5,
+        open: 291.5,
+        high: 296,
+        low: 288.5,
+        volumeLots: 18297,
+        prices: [
+          291.5,291.5,291.5,291.5,291,292,291.5,293.5,293,292,
+          291,291,291,292,292,291.5,292,292.5,293,292.5,
+          293.5,293,292,292.5,293.5,292,292,291.5,292,291.5,
+          291.5,292,291,291.5,291.5,292,292,291.5,292,292,
+          292,291.5,291.5,291.5,291.5,290,289,291,296
+        ]
+      },
+      '0050': {
+        symbol: '0050',
+        name: '元大台灣50',
+        lastClose: 87.05,
+        open: 88.7,
+        high: 89.7,
+        low: 88.2,
+        volumeLots: 75188,
+        prices: [
+          88.6,88.65,88.7,88.8,88.6,88.6,88.75,89,89,88.95,
+          88.85,88.85,88.75,88.9,88.8,89,88.9,89,89.1,89.5,
+          89.45,89.45,89.15,89.2,89.35,89.25,89.25,89.1,89.05,89.15,
+          89,88.95,88.9,88.9,88.85,89.1,89.2,89.25,89.2,89.2,
+          89.1,89.15,89.2,89.2,89.15,88.95,89.1,89.25,89.25
+        ]
+      },
+      '3231': {
+        symbol: '3231',
+        name: '緯創',
+        lastClose: 143.5,
+        open: 145.5,
+        high: 147.5,
+        low: 143,
+        volumeLots: 15852,
+        prices: [
+          144.5,144,143.5,144,143,144,144.5,145.5,145.5,146,
+          145.5,145,145.5,146.5,146,146,146.5,146,146.5,147.5,
+          147,147.5,147,147,147,146.5,147,145.5,146,146,
+          145.5,146,145.5,145,145.5,146.5,146.5,146.5,146.5,145.5,
+          145.5,145.5,146,145.5,145.5,145,145.5,145.5,147
+        ]
+      },
+      '2609': {
+        symbol: '2609',
+        name: '陽明',
+        lastClose: 60.2,
+        open: 60.3,
+        high: 60.8,
+        low: 60.1,
+        volumeLots: 8406,
+        prices: [
+          60.6,60.4,60.4,60.4,60.2,60.5,60.6,60.6,60.3,60.2,
+          60.2,60.4,60.4,60.4,60.5,60.4,60.5,60.6,60.5,60.6,
+          60.6,60.6,60.7,60.7,60.7,60.7,60.6,60.6,60.7,60.6,
+          60.7,60.6,60.6,60.7,60.7,60.6,60.6,60.7,60.6,60.6,
+          60.7,60.8,60.6,60.6,60.6,60.4,60.4,60.5,60.4
+        ]
+      },
+      '2881': {
+        symbol: '2881',
+        name: '富邦金',
+        lastClose: 125.5,
+        open: 126.5,
+        high: 127,
+        low: 123,
+        volumeLots: 26368,
+        prices: [
+          126,125.5,125.5,125.5,124.5,123.5,123.5,123.5,123,123,
+          124,123.5,124,124,123.5,123.5,123,124,124,123.5,
+          124,123.5,124,124,123.5,123.5,124,124,124.5,124.5,
+          124.5,123.5,124,124.5,124,123.5,124,123.5,123.5,123.5,
+          124,123,123.5,123.5,123.5,123.5,123.5,124,124.5
+        ]
+      },
+      '2308': {
+        symbol: '2308',
+        name: '台達電',
+        lastClose: 990,
+        open: 1035,
+        high: 1070,
+        low: 1005,
+        volumeLots: 9403,
+        prices: [
+          1015,1025,1025,1025,1015,1010,1015,1020,1025,1035,
+          1030,1030,1045,1040,1030,1045,1035,1040,1040,1060,
+          1060,1060,1050,1045,1055,1050,1055,1045,1050,1050,
+          1040,1045,1045,1045,1045,1045,1055,1055,1050,1050,
+          1050,1045,1045,1050,1045,1040,1045,1045,1035
+        ]
+      }
+    };
+
+    const INITIAL_CAPITAL = 1000000;
+    const LEVERAGE_TIERS = [
+      { mult: 1, req: '預設解鎖' },
+      { mult: 2, req: '通過第 1 關解鎖' },
+      { mult: 5, req: '通過第 2 關或取得 A 級解鎖' },
+      { mult: 10, req: '通過第 3 關或取得 S 級解鎖' },
+      { mult: 20, req: '通過第 4 關解鎖' }
+    ];
+
+    // 5 Progressive Challenge Stages (distinct prices & escalating volatility)
+    const STAGES = [
+      {
+        stage: 1,
+        symbol: '2609',
+        name: '陽明',
+        desc: '第 1 關｜新手熱身（真實股價）',
+        volStars: '★☆☆☆☆（振幅 1.16%）',
+        lastClose: 60.2,
+        open: 60.3,
+        volumeLots: 8406,
+        targetB: 0.05,
+        targetA: 0.15,
+        targetS: 0.3,
+        bonusA: 5000,
+        bonusS: 15000,
+        prices: [
+          60.6,60.4,60.4,60.4,60.2,60.5,60.6,60.6,60.3,60.2,
+          60.2,60.4,60.4,60.4,60.5,60.4,60.5,60.6,60.5,60.6,
+          60.6,60.6,60.7,60.7,60.7,60.7,60.6,60.6,60.7,60.6,
+          60.7,60.6,60.6,60.7,60.7,60.6,60.6,60.7,60.6,60.6,
+          60.7,60.8,60.6,60.6,60.6,60.4,60.4,60.5,60.4
+        ]
+      },
+      {
+        stage: 2,
+        symbol: '0050',
+        name: '元大台灣50',
+        desc: '第 2 關｜權值 ETF 波動（真實股價）',
+        volStars: '★★☆☆☆（振幅 1.72%）',
+        lastClose: 87.05,
+        open: 88.7,
+        volumeLots: 75188,
+        targetB: 0.15,
+        targetA: 0.35,
+        targetS: 0.6,
+        bonusA: 10000,
+        bonusS: 25000,
+        prices: [
+          88.6,88.65,88.7,88.8,88.6,88.6,88.75,89,89,88.95,
+          88.85,88.85,88.75,88.9,88.8,89,88.9,89,89.1,89.5,
+          89.45,89.45,89.15,89.2,89.35,89.25,89.25,89.1,89.05,89.15,
+          89,88.95,88.9,88.9,88.85,89.1,89.2,89.25,89.2,89.2,
+          89.1,89.15,89.2,89.2,89.15,88.95,89.1,89.25,89.25
+        ]
+      },
+      {
+        stage: 3,
+        symbol: '2382',
+        name: '廣達',
+        desc: '第 3 關｜AI 伺服器急拉（真實股價）',
+        volStars: '★★★☆☆（振幅 2.59%）',
+        lastClose: 289.5,
+        open: 291.5,
+        volumeLots: 18297,
+        targetB: 0.25,
+        targetA: 0.55,
+        targetS: 1.0,
+        bonusA: 20000,
+        bonusS: 45000,
+        prices: [
+          291.5,291.5,291.5,291.5,291,292,291.5,293.5,293,292,
+          291,291,291,292,292,291.5,292,292.5,293,292.5,
+          293.5,293,292,292.5,293.5,292,292,291.5,292,291.5,
+          291.5,292,291,291.5,291.5,292,292,291.5,292,292,
+          292,291.5,291.5,291.5,291.5,290,289,291,296
+        ]
+      },
+      {
+        stage: 4,
+        symbol: '2317',
+        name: '鴻海',
+        desc: '第 4 關｜大型電子震盪（真實股價）',
+        volStars: '★★★★☆（振幅 2.73%）',
+        lastClose: 219.5,
+        open: 221,
+        volumeLots: 24257,
+        targetB: 0.35,
+        targetA: 0.8,
+        targetS: 1.5,
+        bonusA: 35000,
+        bonusS: 75000,
+        prices: [
+          220.5,221,220,220,219,220,219.5,220.5,221.5,222,
+          221.5,221.5,221.5,221.5,222,222.5,223,222.5,223.5,224.5,
+          224.5,225,224,224.5,224.5,224.5,224,224,223.5,223,
+          223.5,223.5,222.5,223,223,223.5,224.5,224.5,224,224,
+          224,224,224,223.5,224,224,224,223.5,225
+        ]
+      },
+      {
+        stage: 5,
+        symbol: '2881',
+        name: '富邦金',
+        desc: '第 5 關｜魔王洗盤（真實股價）',
+        volStars: '★★★★★（振幅 3.19%）',
+        lastClose: 125.5,
+        open: 126.5,
+        volumeLots: 26368,
+        targetB: 0.45,
+        targetA: 1.1,
+        targetS: 2.0,
+        bonusA: 60000,
+        bonusS: 120000,
+        prices: [
+          126,125.5,125.5,125.5,124.5,123.5,123.5,123.5,123,123,
+          124,123.5,124,124,123.5,123.5,123,124,124,123.5,
+          124,123.5,124,124,123.5,123.5,124,124,124.5,124.5,
+          124.5,123.5,124,124.5,124,123.5,124,123.5,123.5,123.5,
+          124,123,123.5,123.5,123.5,123.5,123.5,124,124.5
+        ]
+      }
+    ];
+
+    const DAILY_CACHE_KEY = 'tw_daytrade_daily_cache_v3';
+    let DATA_DATE = '2026-12-24';
+
+    function getTaipeiDateStr() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Taipei',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date());
+      } catch (e) {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+    }
+
+    function applyDailyStagesData(payload, sourceLabel = '') {
+      if (!payload || !Array.isArray(payload.stages) || payload.stages.length !== 5) return false;
+      if (Array.isArray(payload.timestamps) && payload.timestamps.length >= 10) {
+        TIMESTAMPS.length = 0;
+        payload.timestamps.forEach((t) => TIMESTAMPS.push(t));
+      }
+      STAGES.length = 0;
+      payload.stages.forEach((st, idx) => {
+        const prices = Array.isArray(st.prices) ? st.prices.map(Number) : [];
+        STAGES.push({
+          ...st,
+          stage: idx + 1,
+          prices,
+          high: typeof st.high === 'number' ? st.high : Math.max(...prices),
+          low: typeof st.low === 'number' ? st.low : Math.min(...prices)
+        });
+      });
+      DATA_DATE = payload.tradeDate || DATA_DATE;
+
+      const badge = document.getElementById('headerSubBadge');
+      if (badge) badge.textContent = `${DATA_DATE} 真實股價 · 本金100萬`;
+      const introDate = document.getElementById('introDataDate');
+      if (introDate) introDate.textContent = `${DATA_DATE} 真實台股`;
+      const footerNote = document.getElementById('footerDataNote');
+      const names = STAGES.map((x) => x.name).join('、');
+      if (footerNote) {
+        footerNote.textContent = `資料來源：${DATA_DATE} 台股盤中 5 分鐘實際成交價快照（${names}${sourceLabel ? '｜' + sourceLabel : ''}，僅供模擬遊戲娛樂）。`;
+      }
+      return true;
+    }
+
+    async function loadDailyStagesOncePerDay() {
+      const today = getTaipeiDateStr();
+
+      // 1) Check once-per-day browser cache first
+      try {
+        const cachedRaw = localStorage.getItem(DAILY_CACHE_KEY);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.fetchedForDay === today && cached.payload) {
+            if (applyDailyStagesData(cached.payload, '今日已快取')) {
+              return true;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // 2) Fetch data/daily_stages.json once today (works on GitHub Pages / Cloudflare / Netlify)
+      try {
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          const resp = await fetch('data/daily_stages.json', { cache: 'no-cache' });
+          if (resp.ok) {
+            const payload = await resp.json();
+            if (applyDailyStagesData(payload, '每日自動更新')) {
+              try {
+                localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify({
+                  fetchedForDay: today,
+                  payload
+                }));
+              } catch (e) {}
+              return true;
+            }
+          }
+        }
+      } catch (e) {
+        // Silent fallback to built-in 2026-12-24 snapshot when offline or previewed standalone
+      }
+      return false;
+    }
+
+    STAGES.forEach((st) => {
+      st.high = Math.max(...st.prices);
+      st.low = Math.min(...st.prices);
+    });
+
+    const SUBSTEPS = 4; // Interpolate 4 smooth ticks per 5-min real snapshot
+
+    // =========================================================================
+    // Sound Engine (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.08, delay = 0) {
+      if (isMuted) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function sfxBuy() { playTone(660, 0.07, 'triangle', 0.08); playTone(880, 0.08, 'triangle', 0.06, 0.05); }
+    function sfxSell() { playTone(520, 0.07, 'triangle', 0.08); playTone(390, 0.08, 'triangle', 0.06, 0.05); }
+    function sfxProfit() { playTone(587, 0.08, 'sine', 0.08); playTone(784, 0.1, 'sine', 0.08, 0.06); playTone(1046, 0.14, 'sine', 0.09, 0.12); }
+    function sfxLoss() { playTone(330, 0.1, 'sawtooth', 0.05); playTone(260, 0.16, 'sawtooth', 0.05, 0.08); }
+    function sfxBell() { playTone(880, 0.28, 'sine', 0.09); playTone(1109, 0.35, 'sine', 0.07, 0.16); }
+    function sfxFanfare() {
+      playTone(523, 0.11, 'triangle', 0.09, 0.00);
+      playTone(659, 0.11, 'triangle', 0.09, 0.10);
+      playTone(784, 0.12, 'triangle', 0.09, 0.20);
+      playTone(1046, 0.32, 'sine', 0.11, 0.31);
+    }
+
+    // =========================================================================
+    // Build interpolated smooth series keeping exact real anchor prices
+    // =========================================================================
+    function buildSeries(stock) {
+      const pts = [];
+      const p = stock.prices;
+      for (let i = 0; i < p.length - 1; i++) {
+        const a = p[i];
+        const b = p[i + 1];
+        for (let s = 0; s < SUBSTEPS; s++) {
+          const t = s / SUBSTEPS;
+          const raw = a + (b - a) * t;
+          const val = raw >= 1000 ? Math.round(raw / 5) * 5 : raw >= 500 ? Math.round(raw) : raw >= 100 ? Math.round(raw * 2) / 2 : +(Math.round(raw * 20) / 20).toFixed(2);
+          pts.push({
+            price: val,
+            time: TIMESTAMPS[i],
+            realIndex: i,
+            isAnchor: s === 0
+          });
+        }
+      }
+      pts.push({
+        price: p[p.length - 1],
+        time: TIMESTAMPS[p.length - 1],
+        realIndex: p.length - 1,
+        isAnchor: true
+      });
+      return pts;
+    }
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem('tw_daytrade_master_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.unlocked === 'number') {
+            if (!parsed.maxLeverage) parsed.maxLeverage = 1;
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return { unlocked: 1, bestGrades: {}, bestReturns: {}, totalBonus: 0, maxLeverage: 1 };
+    }
+
+    function saveProgress(prog) {
+      try {
+        localStorage.setItem('tw_daytrade_master_v2', JSON.stringify(prog));
+      } catch (e) {}
+    }
+
+    const state = {
+      mode: 'stage', // 'stage' | 'free'
+      currentStage: 1,
+      progress: loadProgress(),
+      leverage: 1,
+      lastUnlockedLeverage: null,
+      symbol: '2609',
+      stock: STAGES[0],
+      series: [],
+      tickIndex: 0,
+      prevPrice: 0,
+      isPlaying: true,
+      isClosed: false,
+      speed: 2,
+      timerId: null,
+      includeFees: true,
+
+      // Portfolio
+      position: 0,      // +N long lots, -N short lots
+      avgPrice: 0,
+      realizedPnL: 0,   // gross realized before fees
+      totalFees: 0,
+      trades: [],       // { id, tickIndex, time, side, price, fee, tax, realizedDelta, posAfter }
+      closedDeltas: [], // net closed trade deltas (after fees if enabled at trade time)
+
+      // Chart hover
+      hoverIdx: null
+    };
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    const fmtNum = (n, decimals = 0) =>
+      Number(n).toLocaleString('zh-TW', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+    const fmtPrice = (p) => {
+      if (p < 100) return fmtNum(p, 2);
+      if (p < 500) return fmtNum(p, 1);
+      return fmtNum(p, 0);
+    };
+
+    const fmtSigned = (n, decimals = 0) => {
+      const r = Math.round(n);
+      if (r > 0) return '+' + fmtNum(r, decimals);
+      if (r < 0) return '-' + fmtNum(Math.abs(r), decimals);
+      return fmtNum(0, decimals);
+    };
+
+    const fmtTwd = (n) => {
+      const r = Math.round(n);
+      if (r > 0) return '+NT$ ' + fmtNum(r);
+      if (r < 0) return '-NT$ ' + fmtNum(Math.abs(r));
+      return 'NT$ 0';
+    };
+
+    const colorClass = (val) => (val > 0.0001 ? 'tw-up' : val < -0.0001 ? 'tw-down' : 'tw-flat');
+
+    function calcFee(price) {
+      const gross = price * 1000;
+      return Math.max(20, Math.round(gross * 0.001425));
+    }
+
+    function calcTax(price, side) {
+      if (side !== 'SELL') return 0;
+      return Math.round(price * 1000 * 0.0015);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, tone = 'info') {
+      const el = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      inner.textContent = msg;
+      inner.className = 'px-4 py-2 rounded-xl text-sm font-semibold shadow-xl border ' + (
+        tone === 'buy' ? 'bg-red-950/95 border-red-500/60 text-red-200' :
+        tone === 'sell' ? 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200' :
+        tone === 'warn' ? 'bg-amber-950/95 border-amber-500/60 text-amber-200' :
+        'bg-slate-900/95 border-slate-700 text-white'
+      );
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 1700);
+    }
+
+    // =========================================================================
+    // Core Game Loop & Controls
+    // =========================================================================
+    function getIntervalMs() {
+      const map = { 1: 900, 2: 450, 5: 190, 10: 95 };
+      return map[state.speed] || 450;
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (!state.isPlaying || state.isClosed) return;
+      state.timerId = setInterval(() => {
+        stepTick();
+      }, getIntervalMs());
+    }
+
+    function stepTick() {
+      if (state.isClosed) return;
+      if (state.tickIndex < state.series.length - 1) {
+        state.prevPrice = state.series[state.tickIndex].price;
+        state.tickIndex += 1;
+        renderAll(true);
+        if (state.tickIndex === state.series.length - 1) {
+          finishSession();
+        }
+      } else {
+        finishSession();
+      }
+    }
+
+    function getStageObj(n) {
+      return STAGES.find((x) => x.stage === n) || STAGES[0];
+    }
+
+    function evaluateGrade(returnPct, st) {
+      if (!st) return { grade: '—', label: '自由模式', bonus: 0, passed: false };
+      if (returnPct >= st.targetS) return { grade: 'S', label: 'S 股神', bonus: st.bonusS, passed: true };
+      if (returnPct >= st.targetA) return { grade: 'A', label: 'A 達標', bonus: st.bonusA, passed: true };
+      if (returnPct >= st.targetB) return { grade: 'B', label: 'B 過關', bonus: 0, passed: true };
+      return { grade: 'C', label: '未達標', bonus: 0, passed: false };
+    }
+
+    function finishSession() {
+      if (state.isClosed) return;
+      state.isClosed = true;
+      state.isPlaying = false;
+      stopTimer();
+      sfxBell();
+
+      // Auto close remaining positions at final closing price
+      while (state.position !== 0) {
+        const side = state.position > 0 ? 'SELL' : 'BUY';
+        executeOrder(side, true);
+      }
+
+      // Record stage progress
+      if (state.mode === 'stage') {
+        const { returnPct } = computePnL();
+        const st = getStageObj(state.currentStage);
+        const res = evaluateGrade(returnPct, st);
+        const prevBest = state.progress.bestReturns[st.stage];
+        if (prevBest === undefined || returnPct > prevBest) {
+          state.progress.bestReturns[st.stage] = returnPct;
+          state.progress.bestGrades[st.stage] = res.grade;
+        }
+        if (res.passed && st.stage < STAGES.length) {
+          state.progress.unlocked = Math.max(state.progress.unlocked, st.stage + 1);
+        }
+        if (res.bonus > 0) {
+          state.progress.totalBonus += res.bonus;
+        }
+        // Check leverage reward unlocks
+        const prevMaxLev = state.progress.maxLeverage || 1;
+        let newMaxLev = prevMaxLev;
+        if (res.passed && st.stage >= 1) newMaxLev = Math.max(newMaxLev, 2);
+        if ((res.passed && st.stage >= 2) || res.grade === 'A' || res.grade === 'S') newMaxLev = Math.max(newMaxLev, 5);
+        if ((res.passed && st.stage >= 3) || res.grade === 'S') newMaxLev = Math.max(newMaxLev, 10);
+        if (res.passed && st.stage >= 4) newMaxLev = Math.max(newMaxLev, 20);
+        state.progress.maxLeverage = newMaxLev;
+        state.lastUnlockedLeverage = newMaxLev > prevMaxLev ? newMaxLev : null;
+        if (state.lastUnlockedLeverage) {
+          state.leverage = newMaxLev;
+        }
+        saveProgress(state.progress);
+      }
+
+      renderQuickChips();
+      renderAll(false);
+      openSummaryModal();
+    }
+
+    function setMode(mode, skipBriefing = false) {
+      state.mode = mode;
+  const headerSubBadge = document.getElementById('headerSubBadge');
+      const chipsLabel = document.getElementById('chipsLabel');
+      const stageGoalBox = document.getElementById('stageGoalBox');
+      const totalBonusPill = document.getElementById('totalBonusPill');
+
+      if (mode === 'stage') {
+        headerSubBadge.textContent = '2026-12-24 真實股價 · 本金100萬';
+        headerSubBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        chipsLabel.textContent = '關卡選擇：';
+        stageGoalBox.classList.remove('hidden');
+        totalBonusPill.classList.remove('hidden');
+        if (skipBriefing) {
+          const st = getStageObj(state.currentStage);
+          state.symbol = st.symbol;
+          state.stock = st;
+          state.series = buildSeries(st);
+          state.tickIndex = 0;
+          state.prevPrice = st.lastClose;
+          state.isClosed = false;
+          state.isPlaying = false;
+          stopTimer();
+          state.position = 0;
+          state.avgPrice = 0;
+          state.realizedPnL = 0;
+          state.totalFees = 0;
+          state.trades = [];
+          state.closedDeltas = [];
+          state.hoverIdx = null;
+          renderQuickChips();
+          renderAll(false);
+        } else {
+          loadStage(state.currentStage);
+        }
+      } else {
+        headerSubBadge.textContent = '2026-12-24 盤中走勢 · 本金100萬';
+        headerSubBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        chipsLabel.textContent = '熱門代號：';
+        stageGoalBox.classList.add('hidden');
+        totalBonusPill.classList.add('hidden');
+        loadStock(STOCKS[state.symbol] ? state.symbol : '2317');
+      }
+    }
+
+    function loadStage(stageNum) {
+      const n = Math.max(1, Math.min(STAGES.length, Number(stageNum) || 1));
+      if (n > state.progress.unlocked) {
+        showToast(`請先通過第 ${n - 1} 關解鎖！`, 'warn');
+        return;
+      }
+      state.mode = 'stage';
+      state.currentStage = n;
+      const st = getStageObj(n);
+      state.symbol = st.symbol;
+      state.stock = st;
+      state.series = buildSeries(st);
+      state.tickIndex = 0;
+      state.prevPrice = st.lastClose;
+      state.isClosed = false;
+      state.isPlaying = true;
+      state.position = 0;
+      state.avgPrice = 0;
+      state.realizedPnL = 0;
+      state.totalFees = 0;
+      state.trades = [];
+      state.closedDeltas = [];
+      state.hoverIdx = null;
+
+      state.isPlaying = false;
+      stopTimer();
+      closeSummaryModal();
+      renderQuickChips();
+      renderAll(false);
+      openBriefingModal(st);
+    }
+
+    function loadStock(symbol) {
+      const clean = String(symbol || '').trim().toUpperCase();
+      if (!STOCKS[clean]) {
+        showToast(`查無代號「${clean}」，請選擇上方熱門台股`, 'warn');
+        return;
+      }
+      state.mode = 'free';
+      state.symbol = clean;
+      state.stock = STOCKS[clean];
+      state.series = buildSeries(state.stock);
+      state.tickIndex = 0;
+      state.prevPrice = state.stock.lastClose;
+      state.isClosed = false;
+      state.isPlaying = true;
+      state.position = 0;
+      state.avgPrice = 0;
+      state.realizedPnL = 0;
+      state.totalFees = 0;
+      state.trades = [];
+      state.closedDeltas = [];
+      state.hoverIdx = null;
+
+      closeSummaryModal();
+      renderQuickChips();
+      renderAll(false);
+      startTimer();
+      showToast(`已載入 ${clean} ${state.stock.name}（2026-12-24 走勢）`, 'info');
+    }
+
+    function executeOrder(side, isAutoClose = false) {
+      if (state.isClosed && !isAutoClose) return;
+      const cur = state.series[state.tickIndex];
+      const price = cur.price;
+      const fee = calcFee(price) * state.leverage;
+      const tax = calcTax(price, side) * state.leverage;
+      const totalCost = fee + tax;
+
+      let realizedDelta = null;
+      const prevPos = state.position;
+      const isOpening = (side === 'BUY' && prevPos >= 0) || (side === 'SELL' && prevPos <= 0);
+
+      // Capital limit check (NT$ 1,000,000) when opening or adding a lot
+      if (isOpening && !isAutoClose) {
+        const { availCapital } = computePnL();
+        const required = price * 1000 + (state.includeFees ? totalCost : 0);
+        if (required > availCapital) {
+          sfxLoss();
+          if (price * 1000 > INITIAL_CAPITAL) {
+            showToast(`股價 1 張需 NT$ ${fmtNum(Math.round(price * 1000))}，超過本金 100 萬！請改選低價股`, 'warn');
+          } else {
+            showToast(`可用資金不足！剩餘 NT$ ${fmtNum(Math.round(availCapital))}（需 NT$ ${fmtNum(Math.round(required))}）`, 'warn');
+          }
+          return;
+        }
+      }
+
+      if (side === 'BUY') {
+        if (prevPos >= 0) {
+          state.avgPrice = (prevPos * state.avgPrice + price) / (prevPos + 1);
+          state.position = prevPos + 1;
+        } else {
+          // Covering short
+          realizedDelta = (state.avgPrice - price) * 1000 * state.leverage;
+          state.realizedPnL += realizedDelta;
+          state.position = prevPos + 1;
+          if (state.position === 0) state.avgPrice = 0;
+        }
+      } else {
+        if (prevPos <= 0) {
+          state.avgPrice = (Math.abs(prevPos) * state.avgPrice + price) / (Math.abs(prevPos) + 1);
+          state.position = prevPos - 1;
+        } else {
+          // Closing long
+          realizedDelta = (price - state.avgPrice) * 1000 * state.leverage;
+          state.realizedPnL += realizedDelta;
+          state.position = prevPos - 1;
+          if (state.position === 0) state.avgPrice = 0;
+        }
+      }
+
+      state.totalFees += totalCost;
+
+      if (realizedDelta !== null) {
+        const netDelta = state.includeFees ? realizedDelta - totalCost : realizedDelta;
+        state.closedDeltas.push(netDelta);
+        if (!isAutoClose) {
+          if (netDelta >= 0) sfxProfit(); else sfxLoss();
+        }
+      } else if (!isAutoClose) {
+        if (side === 'BUY') sfxBuy(); else sfxSell();
+      }
+
+      state.trades.unshift({
+        id: state.trades.length + 1,
+        tickIndex: state.tickIndex,
+        time: cur.time,
+        side,
+        price,
+        fee,
+        tax,
+        realizedDelta,
+        posAfter: state.position,
+        isAutoClose
+      });
+
+      if (!isAutoClose) {
+        const label = side === 'BUY' ? '買進 1 張' : '賣出 1 張';
+        showToast(`${label} @ ${fmtPrice(price)}`, side === 'BUY' ? 'buy' : 'sell');
+        renderAll(false);
+      }
+    }
+
+    function closeAllPositions() {
+      if (state.position === 0 || state.isClosed) return;
+      const side = state.position > 0 ? 'SELL' : 'BUY';
+      const count = Math.abs(state.position);
+      for (let i = 0; i < count; i++) {
+        executeOrder(side, false);
+      }
+      showToast(`已一鍵平倉 ${count} 張`, 'info');
+      renderAll(false);
+    }
+
+    // =========================================================================
+    // Rendering UI
+    // =========================================================================
+    function setLeverage(mult) {
+      if (state.position !== 0) {
+        showToast('請先一鍵平倉清空部位，再切換槓桿倍率', 'warn');
+        return;
+      }
+      if (mult > (state.progress.maxLeverage || 1)) {
+        const tier = LEVERAGE_TIERS.find((t) => t.mult === mult);
+        showToast(`尚未解鎖 ${mult}x：${tier ? tier.req : ''}`, 'warn');
+        return;
+      }
+      state.leverage = mult;
+      playTone(720, 0.06, 'triangle', 0.07);
+      showToast(`已切換為 ${mult}x 槓桿倍率（獲利與風險同步放大 ${mult} 倍）`, 'info');
+      renderAll(false);
+    }
+
+    function renderLeverageButtons() {
+      const wrap = document.getElementById('leverageGroup');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      const maxLev = state.progress.maxLeverage || 1;
+      LEVERAGE_TIERS.forEach((tier) => {
+        const locked = tier.mult > maxLev;
+        const active = tier.mult === state.leverage;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = locked ? tier.req : `使用 ${tier.mult}x 槓桿倍率`;
+        btn.className = `py-1 rounded-lg text-[11px] font-black border transition tabular ${
+          locked
+            ? 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed'
+            : active
+              ? 'bg-purple-500 text-white border-purple-300 shadow'
+              : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+        }`;
+        btn.textContent = locked ? `🔒${tier.mult}x` : `${tier.mult}x`;
+        btn.addEventListener('click', () => setLeverage(tier.mult));
+        wrap.appendChild(btn);
+      });
+      const hint = document.getElementById('leverageHint');
+      if (hint) hint.textContent = `損益放大 ${state.leverage}x`;
+      const badge = document.getElementById('orderLotBadge');
+      if (badge) badge.textContent = `固定 1 張 · ${state.leverage}x`;
+    }
+
+    function renderQuickChips() {
+      const wrap = document.getElementById('quickChips');
+      wrap.innerHTML = '';
+      document.getElementById('headerTotalBonus').textContent = `NT$ ${fmtNum(state.progress.totalBonus || 0)}`;
+
+      if (state.mode === 'stage') {
+        STAGES.forEach((st) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const locked = st.stage > state.progress.unlocked;
+          const active = st.stage === state.currentStage;
+          const grade = state.progress.bestGrades[st.stage];
+          const gradeTag = grade
+            ? `<span class="text-[10px] font-black px-1 rounded ${grade === 'S' ? 'bg-amber-400 text-slate-950' : grade === 'A' ? 'bg-red-500 text-white' : grade === 'B' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700 text-slate-300'}">${grade}</span>`
+            : '';
+          btn.className = `shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
+            locked
+              ? 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed'
+              : active
+                ? 'bg-amber-500/20 border-amber-400 text-white'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+          }`;
+          btn.innerHTML = `${locked ? '🔒' : ''}<span>第${st.stage}關 ${st.name}</span><span class="tabular text-[10px] text-amber-300">+${st.targetB}%</span>${gradeTag}`;
+          btn.addEventListener('click', () => loadStage(st.stage));
+          wrap.appendChild(btn);
+        });
+        return;
+      }
+
+      Object.values(STOCKS).forEach((s) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = s.symbol === state.symbol;
+        const pct = ((s.prices[s.prices.length - 1] - s.lastClose) / s.lastClose) * 100;
+        const pctColor = pct > 0 ? 'text-red-400' : pct < 0 ? 'text-green-400' : 'text-slate-400';
+        const overCap = s.prices[0] * 1000 > INITIAL_CAPITAL;
+        btn.className = `shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
+          active
+            ? 'bg-sky-600/20 border-sky-500 text-white'
+            : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+        }`;
+        btn.innerHTML = `<span class="tabular">${s.symbol}</span><span>${s.name}</span><span class="tabular text-[10px] ${pctColor}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>${overCap ? '<span class="text-[9px] px-1 rounded bg-slate-800 text-slate-400">超額</span>' : ''}`;
+        btn.addEventListener('click', () => loadStock(s.symbol));
+        wrap.appendChild(btn);
+      });
+    }
+
+    function computePnL() {
+      const price = state.series[state.tickIndex].price;
+      let unrealized = 0;
+      if (state.position > 0) {
+        unrealized = (price - state.avgPrice) * state.position * 1000 * state.leverage;
+      } else if (state.position < 0) {
+        unrealized = (state.avgPrice - price) * Math.abs(state.position) * 1000 * state.leverage;
+      }
+      const feeDeduct = state.includeFees ? state.totalFees : 0;
+      const total = state.realizedPnL + unrealized - feeDeduct;
+      const equity = INITIAL_CAPITAL + total;
+      const usedCapital = Math.abs(state.position) * state.avgPrice * 1000;
+      const availCapital = Math.max(0, equity - usedCapital);
+      const returnPct = (total / INITIAL_CAPITAL) * 100;
+      return { price, unrealized, feeDeduct, total, equity, usedCapital, availCapital, returnPct };
+    }
+
+    function renderAll(isPriceTick) {
+      const s = state.stock;
+      const cur = state.series[state.tickIndex];
+      const { price, unrealized, feeDeduct, total, equity, usedCapital, availCapital, returnPct } = computePnL();
+      const diff = price - s.lastClose;
+      const pct = (diff / s.lastClose) * 100;
+
+      // Meta
+      document.getElementById('stockSymbol').textContent = s.symbol;
+      document.getElementById('stockName').textContent = s.name;
+      document.getElementById('metaLastClose').textContent = fmtPrice(s.lastClose);
+      document.getElementById('metaOpen').textContent = fmtPrice(s.open);
+      document.getElementById('metaHigh').textContent = fmtPrice(s.high);
+      document.getElementById('metaLow').textContent = fmtPrice(s.low);
+      document.getElementById('metaVol').textContent = fmtNum(s.volumeLots) + ' 張';
+
+      const statusBadge = document.getElementById('marketStatusBadge');
+      if (state.isClosed) {
+        statusBadge.textContent = '已收盤 (13:30)';
+        statusBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600';
+      } else if (!state.isPlaying) {
+        statusBadge.textContent = '已暫停';
+        statusBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      } else {
+        statusBadge.textContent = '盤中交易中';
+        statusBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      }
+
+      // Price box + flash
+      const cls = colorClass(diff);
+      const priceEl = document.getElementById('currentPrice');
+      priceEl.textContent = fmtPrice(price);
+      priceEl.className = `text-3xl sm:text-4xl font-black tabular tracking-tight leading-none ${cls}`;
+      const chgEl = document.getElementById('priceChange');
+      chgEl.textContent = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + fmtNum(Math.abs(diff), price < 100 ? 2 : price < 500 ? 1 : 0);
+      chgEl.className = cls;
+      const pctEl = document.getElementById('priceChangePct');
+      pctEl.textContent = `(${diff >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+      pctEl.className = cls;
+
+      if (isPriceTick && price !== state.prevPrice) {
+        const box = document.getElementById('priceBox');
+        box.classList.remove('flash-up', 'flash-down');
+        void box.offsetWidth;
+        box.classList.add(price > state.prevPrice ? 'flash-up' : 'flash-down');
+      }
+
+      // Buttons
+      document.getElementById('buyBtnPrice').textContent = `@ ${fmtPrice(price)}`;
+      document.getElementById('sellBtnPrice').textContent = `@ ${fmtPrice(price)}`;
+      document.getElementById('buyBtn').disabled = state.isClosed;
+      document.getElementById('sellBtn').disabled = state.isClosed;
+      document.getElementById('closeAllBtn').disabled = state.isClosed || state.position === 0;
+      const mb = document.getElementById('mobileBuyBtn');
+      const ms = document.getElementById('mobileSellBtn');
+      const mc = document.getElementById('mobileCloseBtn');
+      if (mb && ms && mc) {
+        mb.disabled = state.isClosed;
+        ms.disabled = state.isClosed;
+        mc.disabled = state.isClosed || state.position === 0;
+        document.getElementById('mobileBuyPrice').textContent = `@ ${fmtPrice(price)}`;
+        document.getElementById('mobileSellPrice').textContent = `@ ${fmtPrice(price)}`;
+      }
+      document.getElementById('playPauseBtn').textContent = state.isClosed ? '已收盤' : state.isPlaying ? '暫停' : '繼續';
+      document.getElementById('playPauseBtn').disabled = state.isClosed;
+
+      // Clock & progress
+      document.getElementById('simClock').textContent = cur.time;
+      const prog = (state.tickIndex / Math.max(1, state.series.length - 1)) * 100;
+      document.getElementById('timeProgress').style.width = `${prog.toFixed(1)}%`;
+
+      // PnL panel
+      const totalEl = document.getElementById('totalPnl');
+      totalEl.textContent = fmtTwd(total);
+      totalEl.className = `text-3xl sm:text-4xl font-black tabular tracking-tight ${colorClass(total)}`;
+
+      const retEl = document.getElementById('returnPct');
+      retEl.textContent = `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%`;
+      retEl.className = colorClass(returnPct);
+
+      // Chart HUD strip (投入金額 / 損益金額 / 報酬率)
+      const chartInvEl = document.getElementById('chartInvested');
+      const chartPosEl = document.getElementById('chartPosHint');
+      const chartPnlEl = document.getElementById('chartPnl');
+      const chartRetEl = document.getElementById('chartReturnPct');
+      if (chartInvEl && chartPosEl && chartPnlEl && chartRetEl) {
+        chartInvEl.textContent = `NT$ ${fmtNum(Math.round(usedCapital))}`;
+        if (state.position > 0) {
+          chartPosEl.textContent = `多 +${state.position} 張`;
+          chartPosEl.className = 'text-[10px] font-bold tw-up';
+        } else if (state.position < 0) {
+          chartPosEl.textContent = `空 ${state.position} 張`;
+          chartPosEl.className = 'text-[10px] font-bold tw-down';
+        } else {
+          chartPosEl.textContent = '空手';
+          chartPosEl.className = 'text-[10px] font-semibold text-slate-400';
+        }
+        chartPnlEl.textContent = fmtTwd(total);
+        chartPnlEl.className = `text-sm sm:text-base font-black ${colorClass(total)}`;
+        chartRetEl.textContent = `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%`;
+        chartRetEl.className = `text-sm sm:text-base font-black ${colorClass(returnPct)}`;
+      }
+
+      // Capital limit readout
+      document.getElementById('availCapital').textContent = `NT$ ${fmtNum(Math.round(availCapital))}`;
+      const usedPct = Math.min(100, Math.max(0, (usedCapital / Math.max(1, equity)) * 100));
+      document.getElementById('capitalUsedBar').style.width = `${usedPct.toFixed(1)}%`;
+      document.getElementById('usedCapitalText').textContent = `已佔用 NT$ ${fmtNum(Math.round(usedCapital))} (${usedPct.toFixed(0)}%)`;
+      const maxMore = Math.floor(availCapital / Math.max(1, price * 1000));
+      document.getElementById('maxLotsHint').textContent = `現價最多可加開 ${maxMore} 張`;
+
+      // Stage goal progress
+      const liveBadge = document.getElementById('liveGradeBadge');
+      if (state.mode === 'stage') {
+        const st = getStageObj(state.currentStage);
+        const ev = evaluateGrade(returnPct, st);
+        liveBadge.classList.remove('hidden');
+        liveBadge.textContent = ev.label;
+        liveBadge.className = `text-[10px] font-black px-1.5 py-0.5 rounded ${
+          ev.grade === 'S' ? 'bg-amber-400 text-slate-950' :
+          ev.grade === 'A' ? 'bg-red-500 text-white' :
+          ev.grade === 'B' ? 'bg-emerald-500 text-slate-950' :
+          'bg-slate-800 text-slate-400'
+        }`;
+        document.getElementById('stageGoalTitle').textContent = `第 ${st.stage} 關目標：+${st.targetB}%（NT$ ${fmtNum(INITIAL_CAPITAL * st.targetB / 100)}）`;
+        document.getElementById('stageBonusHint').textContent = `A: +${st.targetA}% · S: +${st.targetS}%`;
+        document.getElementById('stageVolHint').textContent = `波動：${st.volStars}`;
+        document.getElementById('stageBonusEarned').textContent = ev.bonus > 0 ? `預估獎勵：+NT$ ${fmtNum(ev.bonus)}` : '超越 A/S 級有獎勵加成';
+        const pctProg = Math.max(0, Math.min(100, (returnPct / st.targetS) * 100));
+        document.getElementById('stageProgressBar').style.width = `${pctProg.toFixed(1)}%`;
+      } else {
+        liveBadge.classList.add('hidden');
+      }
+
+      const tagEl = document.getElementById('pnlTag');
+      if (total > 10) {
+        tagEl.textContent = '獲利中';
+        tagEl.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40';
+      } else if (total < -10) {
+        tagEl.textContent = '虧損中';
+        tagEl.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40';
+      } else {
+        tagEl.textContent = '平手';
+        tagEl.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      }
+
+      const rEl = document.getElementById('realizedPnl');
+      rEl.textContent = fmtSigned(state.realizedPnL);
+      rEl.className = `text-sm font-bold ${colorClass(state.realizedPnL)}`;
+
+      const uEl = document.getElementById('unrealizedPnl');
+      uEl.textContent = fmtSigned(unrealized);
+      uEl.className = `text-sm font-bold ${colorClass(unrealized)}`;
+
+      document.getElementById('totalFees').textContent = state.includeFees ? (feeDeduct > 0 ? '-' + fmtNum(feeDeduct) : '0') : '0（已略過）';
+      const posEl = document.getElementById('positionText');
+      if (state.position > 0) {
+        posEl.textContent = `多單 +${state.position} 張`;
+        posEl.className = 'text-sm font-bold tw-up';
+      } else if (state.position < 0) {
+        posEl.textContent = `空單 ${state.position} 張`;
+        posEl.className = 'text-sm font-bold tw-down';
+      } else {
+        posEl.textContent = '空手 (0 張)';
+        posEl.className = 'text-sm font-bold text-slate-200';
+      }
+
+      document.getElementById('avgPrice').textContent = state.position === 0 ? '—' : fmtPrice(state.avgPrice);
+      document.getElementById('lotValue').textContent = `NT$ ${fmtNum(Math.round(price * 1000))}`;
+
+      // Stats
+      const cd = state.closedDeltas;
+      if (cd.length > 0) {
+        const wins = cd.filter((x) => x > 0).length;
+        document.getElementById('statWinRate').textContent = `${Math.round((wins / cd.length) * 100)}%`;
+        const best = Math.max(...cd);
+        const worst = Math.min(...cd);
+        const bEl = document.getElementById('statBest');
+        bEl.textContent = fmtSigned(best);
+        bEl.className = `text-sm font-bold mt-0.5 ${colorClass(best)}`;
+        const wEl = document.getElementById('statWorst');
+        wEl.textContent = fmtSigned(worst);
+        wEl.className = `text-sm font-bold mt-0.5 ${colorClass(worst)}`;
+      } else {
+        document.getElementById('statWinRate').textContent = '—';
+        document.getElementById('statBest').textContent = '0';
+        document.getElementById('statBest').className = 'text-sm font-bold mt-0.5 tw-flat';
+        document.getElementById('statWorst').textContent = '0';
+        document.getElementById('statWorst').className = 'text-sm font-bold mt-0.5 tw-flat';
+      }
+
+
+      renderLeverageButtons();
+      drawChart();
+    }
+
+    function openIntroModal() {
+      state.isPlaying = false;
+      stopTimer();
+      renderAll(false);
+      const modal = document.getElementById('introModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeIntroModal() {
+      const modal = document.getElementById('introModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openBriefingModal(st) {
+      document.getElementById('briefStagePill').textContent = st.desc;
+      document.getElementById('briefStockTitle').textContent = `${st.symbol} ${st.name}`;
+      document.getElementById('briefVolText').textContent = `波動等級：${st.volStars}`;
+      document.getElementById('briefBasePrice').textContent = `${fmtPrice(st.lastClose)} 元（NT$ ${fmtNum(Math.round(st.lastClose * 1000))}）`;
+      document.getElementById('briefTargetB').textContent = `+${st.targetB}%（+NT$ ${fmtNum(INITIAL_CAPITAL * st.targetB / 100)}）`;
+      document.getElementById('briefTierA').textContent = `+${st.targetA}%`;
+      document.getElementById('briefBonusA').textContent = `獎勵 +NT$ ${fmtNum(st.bonusA)}`;
+      document.getElementById('briefTierS').textContent = `+${st.targetS}%`;
+      document.getElementById('briefBonusS').textContent = `獎勵 +NT$ ${fmtNum(st.bonusS)}`;
+      const unlockMap = { 1: '解鎖 2x 槓桿', 2: '解鎖 5x 槓桿', 3: '解鎖 10x 槓桿', 4: '解鎖 20x 槓桿', 5: '最高 20x 槓桿' };
+      const capLevEl = document.getElementById('briefCapAndLev');
+      if (capLevEl) capLevEl.textContent = `100 萬 · 目前 ${state.leverage}x`;
+      const unLevEl = document.getElementById('briefUnlockLev');
+      if (unLevEl) unLevEl.textContent = unlockMap[st.stage] || '最高 20x';
+      const tips = {
+        1: `第 1 關使用 ${DATA_DATE} ${st.name}（${st.symbol}）真實盤中走勢，振幅最小，適合熟悉買進/賣出 1 張與稅費計算。`,
+        2: `第 2 關為 ${st.name}（${st.symbol}）真實走勢，1 張約 NT$ ${fmtNum(Math.round(st.lastClose * 1000))}，抓準盤中波段即可達標。`,
+        3: `第 3 關為 ${st.name}（${st.symbol}）真實走勢，波動明顯放大，記得控管 100 萬本金張數！`,
+        4: `第 4 關為 ${st.name}（${st.symbol}）真實走勢，盤中震盪幅度加大，善用低接高出衝刺 A/S 級獎勵。`,
+        5: `最終魔王關：${st.name}（${st.symbol}）真實走勢，為今日 5 檔中振幅最大標的，善用先買後賣與放空當沖逆勢獲利！`
+      };
+      document.getElementById('briefTip').textContent = tips[st.stage] || '點擊「開始本關」後立即開盤（09:05）。';
+
+      const modal = document.getElementById('briefingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBriefingModal() {
+      const modal = document.getElementById('briefingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function beginCurrentStage() {
+      closeBriefingModal();
+      if (!state.isClosed) {
+        state.isPlaying = true;
+        renderAll(false);
+        startTimer();
+        const st = getStageObj(state.currentStage);
+        showToast(`第 ${st.stage} 關開盤！目標 +${st.targetB}%`, 'info');
+      }
+    }
+
+    function getStageCommentary(stageNum, grade, returnPct) {
+      const titles = {
+        S: stageNum === 5 ? '全台當沖王者' : '少年股神',
+        A: '盤中狙擊手',
+        B: '穩健當沖客',
+        C: '交學費見習生'
+      };
+      const lines = {
+        S: {
+          1: '陽明小波動也能被你吃出高報酬，節奏太神了！下一關 0050 等你挑戰。',
+          2: '權值 ETF 也被你做出驚人價差，紀律與盤感都無可挑剔！',
+          3: '廣達盤中轉折與尾盤拉抬抓得太準了，你已經有高手的樣子！',
+          4: '鴻海震盪盤中被你完美操作，只剩最後的魔王關「富邦金」能考驗你！',
+          5: '傳奇誕生！你在偏弱震盪的真實盤中依然大賺，成為名副其實的「當沖達人」！'
+        },
+        A: {
+          1: '遠超第 1 關目標，順勢操作非常到位！直接進軍第 2 關吧。',
+          2: '穩健又犀利的波段操作，拿滿 A 級獎金！下一關廣達波動更大喔。',
+          3: '在廣達高價股中依然精準控制 100 萬本金並大賺，太強了！',
+          4: '面對鴻海震盪仍能獲利滿滿，最終魔王關等著你破紀錄！',
+          5: '在魔王關拿下 A 級非常厲害，距離傳奇 S 級只差最後一步！'
+        },
+        B: {
+          1: '順利通過陽明新手關，解鎖第 2 關 0050！下一關獎金更高！',
+          2: '成功駕馭 0050 過關！第 3 關廣達振幅放大，準備好升級挑戰了嗎？',
+          3: '穩穩控管部位並達成廣達目標，做得好！下一關鴻海見真章。',
+          4: '恭喜突破鴻海震盪！最終第 5 關「富邦金」已解鎖，去證明你的實力吧。',
+          5: '恭喜全 5 關制霸！隨時可以重玩突破更高的 A / S 級獎金！'
+        },
+        C: {
+          1: '差一點就達標了！多觀察均價虛線並減少無效進出（節省稅費），很快就能過關。',
+          2: '0050 盤中來回都是機會，留意 10:50 前後的波動節奏再戰一次！',
+          3: '高價股 1 張佔本金較多，抓準關鍵拉回與尾盤反攻就有機會達標！',
+          4: '鴻海震盪明顯，別忘了善用「一鍵平倉」鎖住獲利！',
+          5: '這天富邦金開高走低震盪劇烈，試試「先賣後買放空」來順勢獲利吧！'
+        }
+      };
+      return {
+        title: titles[grade] || '當沖玩家',
+        text: (lines[grade] && lines[grade][stageNum]) || '不錯的交易體驗！'
+      };
+    }
+
+    function openSummaryModal() {
+      const modal = document.getElementById('summaryModal');
+      const { total, returnPct } = computePnL();
+      const gradeBadge = document.getElementById('modalGradeBadge');
+      const bonusBox = document.getElementById('modalBonusBox');
+      const nextBtn = document.getElementById('modalNextBtn');
+      const rankWrap = document.getElementById('modalRankWrap');
+      const rankEmblem = document.getElementById('modalRankEmblem');
+      const rankTitle = document.getElementById('modalRankTitle');
+      const commentBox = document.getElementById('modalCommentBox');
+      const commentText = document.getElementById('modalCommentText');
+      const teaser = document.getElementById('modalNextTeaser');
+      const emojiEl = document.getElementById('modalEmoji');
+      const headingEl = document.getElementById('modalHeading');
+
+      if (state.mode === 'stage') {
+        const st = getStageObj(state.currentStage);
+        const ev = evaluateGrade(returnPct, st);
+        const comm = getStageCommentary(st.stage, ev.grade, returnPct);
+
+        if (ev.passed) sfxFanfare();
+
+        emojiEl.classList.add('hidden');
+        rankWrap.classList.remove('hidden');
+        rankEmblem.textContent = ev.grade;
+        rankEmblem.className = `w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-4xl font-black shadow-lg border-2 ${
+          ev.grade === 'S' ? 'bg-gradient-to-br from-amber-300 to-yellow-500 text-slate-950 border-amber-100 shadow-amber-500/40' :
+          ev.grade === 'A' ? 'bg-gradient-to-br from-red-500 to-rose-600 text-white border-red-300 shadow-red-500/40' :
+          ev.grade === 'B' ? 'bg-gradient-to-br from-emerald-400 to-green-600 text-slate-950 border-emerald-200 shadow-emerald-500/35' :
+          'bg-slate-800 text-slate-300 border-slate-600'
+        }`;
+        rankTitle.textContent = `${comm.title}（${ev.label}）`;
+        rankTitle.className = `text-sm font-black mt-1.5 tracking-wide ${
+          ev.grade === 'S' ? 'text-amber-300' :
+          ev.grade === 'A' ? 'text-red-300' :
+          ev.grade === 'B' ? 'text-emerald-300' :
+          'text-slate-400'
+        }`;
+        headingEl.textContent = ev.passed ? (st.stage === STAGES.length ? '🏆 全關卡制霸！' : `第 ${st.stage} 關過關！`) : `第 ${st.stage} 關挑戰未達標`;
+        document.getElementById('modalSubtitle').textContent = `${st.symbol} ${st.name}｜過關門檻 +${st.targetB}%`;
+
+        commentBox.classList.remove('hidden');
+        commentText.textContent = `「${comm.text}」`;
+
+        gradeBadge.classList.remove('hidden');
+        gradeBadge.textContent = ev.label;
+        gradeBadge.className = `text-xs font-black px-2 py-0.5 rounded-full ${
+          ev.grade === 'S' ? 'bg-amber-400 text-slate-950' :
+          ev.grade === 'A' ? 'bg-red-500 text-white' :
+          ev.grade === 'B' ? 'bg-emerald-500 text-slate-950' :
+          'bg-slate-700 text-slate-300'
+        }`;
+
+        if (ev.bonus > 0) {
+          bonusBox.classList.remove('hidden');
+          document.getElementById('modalBonusAmt').textContent = `+NT$ ${fmtNum(ev.bonus)}`;
+        } else {
+          bonusBox.classList.add('hidden');
+        }
+        const levBox = document.getElementById('modalLeverageBox');
+        if (levBox) {
+          if (state.lastUnlockedLeverage) {
+            levBox.classList.remove('hidden');
+            document.getElementById('modalLeverageAmt').textContent = `已解鎖 ${state.lastUnlockedLeverage}x 倍率！`;
+          } else {
+            levBox.classList.add('hidden');
+          }
+        }
+
+        if (ev.passed && st.stage < STAGES.length) {
+          const nextSt = getStageObj(st.stage + 1);
+          nextBtn.classList.remove('hidden');
+          nextBtn.textContent = `挑戰第 ${nextSt.stage} 關 →`;
+          teaser.classList.remove('hidden');
+          document.getElementById('modalNextName').textContent = `第 ${nextSt.stage} 關｜${nextSt.name}`;
+          document.getElementById('modalNextMeta').textContent = `${nextSt.volStars} · 目標 +${nextSt.targetB}% · S級獎金 +${fmtNum(nextSt.bonusS)}`;
+        } else {
+          nextBtn.classList.add('hidden');
+          teaser.classList.add('hidden');
+        }
+        document.getElementById('modalReturnRow').textContent = `報酬率 ${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%（過關門檻 +${st.targetB}%）`;
+      } else {
+        emojiEl.classList.remove('hidden');
+        rankWrap.classList.add('hidden');
+        commentBox.classList.add('hidden');
+        teaser.classList.add('hidden');
+        headingEl.textContent = '13:30 收盤結算';
+        emojiEl.textContent = total > 0 ? '🎉' : total < 0 ? '📉' : '🔔';
+        document.getElementById('modalSubtitle').textContent = `${state.stock.symbol} ${state.stock.name}｜已自動平倉所有部位`;
+        gradeBadge.classList.add('hidden');
+        bonusBox.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        document.getElementById('modalReturnRow').textContent = `報酬率 ${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%（本金 100 萬）`;
+      }
+
+      const netEl = document.getElementById('modalNetPnl');
+      netEl.textContent = fmtTwd(total);
+      netEl.className = `text-3xl font-black tabular ${colorClass(total)}`;
+      document.getElementById('modalTrades').textContent = `${state.trades.length} 筆`;
+      const cd = state.closedDeltas;
+      document.getElementById('modalWinRate').textContent = cd.length > 0
+        ? `${Math.round((cd.filter((x) => x > 0).length / cd.length) * 100)}%`
+        : '—';
+      document.getElementById('modalGross').textContent = fmtSigned(state.realizedPnL);
+      document.getElementById('modalFees').textContent = state.includeFees ? '-' + fmtNum(state.totalFees) : '0';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSummaryModal() {
+      const modal = document.getElementById('summaryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // Canvas Chart Renderer
+    // =========================================================================
+    const canvas = document.getElementById('priceChart');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('chartWrap');
+      const rect = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(200, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawChart();
+    }
+
+    function drawChart() {
+      const wrap = document.getElementById('chartWrap');
+      const W = wrap.clientWidth || 600;
+      const H = wrap.clientHeight || 300;
+      const padL = 22, padR = 64, padT = 18, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0c1220';
+      ctx.fillRect(0, 0, W, H);
+
+      if (!state.series.length) return;
+
+      const s = state.stock;
+      const allPrices = state.series.map((d) => d.price);
+      let minP = Math.min(s.lastClose, ...allPrices);
+      let maxP = Math.max(s.lastClose, ...allPrices);
+      const span = Math.max(maxP - minP, s.lastClose * 0.008);
+      minP -= span * 0.14;
+      maxP += span * 0.14;
+
+      const totalN = state.series.length - 1;
+      const xOf = (i) => padL + (i / totalN) * plotW;
+      const yOf = (p) => padT + ((maxP - p) / (maxP - minP)) * plotH;
+
+      // Grid lines & Y axis labels
+      ctx.lineWidth = 1;
+      ctx.font = '11px Inter, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const gridSteps = 5;
+      for (let g = 0; g <= gridSteps; g++) {
+        const p = minP + ((maxP - minP) * g) / gridSteps;
+        const y = yOf(p);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(fmtPrice(p), W - padR + 6, y);
+      }
+
+      // X axis time ticks
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const timeMarks = ['09:05', '10:00', '11:00', '12:00', '13:00', '13:30'];
+      timeMarks.forEach((tm) => {
+        const idx = state.series.findIndex((d) => d.time === tm);
+        if (idx >= 0) {
+          const x = xOf(idx);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, H - padB);
+          ctx.stroke();
+          ctx.fillStyle = '#64748b';
+          ctx.textAlign = tm === '09:05' ? 'left' : tm === '13:30' ? 'right' : 'center';
+          ctx.fillText(tm, x, H - padB + 6);
+        }
+      });
+
+      // Reference line: Yesterday's close
+      const yBase = yOf(s.lastClose);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padL, yBase);
+      ctx.lineTo(W - padR, yBase);
+      ctx.stroke();
+      ctx.restore();
+
+      // Current price line area + stroke
+      const curIdx = state.tickIndex;
+      const curPrice = state.series[curIdx].price;
+      const isUp = curPrice >= s.lastClose;
+      const strokeColor = isUp ? '#ef4444' : '#22c55e';
+      const fillTop = isUp ? 'rgba(239, 68, 68, 0.25)' : 'rgba(34, 197, 94, 0.25)';
+      const fillBot = isUp ? 'rgba(239, 68, 68, 0.0)' : 'rgba(34, 197, 94, 0.0)';
+
+      ctx.beginPath();
+      for (let i = 0; i <= curIdx; i++) {
+        const x = xOf(i);
+        const y = yOf(state.series[i].price);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Area fill down to yesterday's close (clamped to plot bounds)
+      const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+      grad.addColorStop(0, fillTop);
+      grad.addColorStop(1, fillBot);
+      ctx.lineTo(xOf(curIdx), H - padB);
+      ctx.lineTo(xOf(0), H - padB);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Average entry price line (if holding position)
+      if (state.position !== 0) {
+        const yAvg = yOf(state.avgPrice);
+        if (yAvg >= padT && yAvg <= H - padB) {
+          ctx.save();
+          ctx.setLineDash([6, 3]);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padL, yAvg);
+          ctx.lineTo(W - padR, yAvg);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`均價 ${fmtPrice(state.avgPrice)}`, padL + 6, yAvg - 3);
+        }
+      }
+
+      // Trade markers (B / S)
+      state.trades.forEach((t) => {
+        if (t.tickIndex > curIdx) return;
+        const x = xOf(t.tickIndex);
+        const y = yOf(t.price);
+        const isBuy = t.side === 'BUY';
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = isBuy ? '#ef4444' : '#22c55e';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#090d16';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 8px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isBuy ? 'B' : 'S', x, y + 0.5);
+      });
+
+      // Pulsing dot at current price
+      const cx = xOf(curIdx);
+      const cy = yOf(curPrice);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = isUp ? 'rgba(239, 68, 68, 0.28)' : 'rgba(34, 197, 94, 0.28)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = strokeColor;
+      ctx.fill();
+
+      // Current price tag on Y axis
+      const tagH = 20;
+      const tagY = Math.max(padT, Math.min(H - padB - tagH, cy - tagH / 2));
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.roundRect(W - padR + 2, tagY, padR - 6, tagH, 4);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Inter, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fmtPrice(curPrice), W - padR + 2 + (padR - 6) / 2, tagY + tagH / 2);
+
+      // Hover crosshair
+      if (state.hoverIdx !== null && state.hoverIdx <= curIdx) {
+        const hi = state.hoverIdx;
+        const hx = xOf(hi);
+        const hp = state.series[hi].price;
+        const hy = yOf(hp);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, H - padB);
+        ctx.moveTo(padL, hy);
+        ctx.lineTo(W - padR, hy);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+      }
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+document.getElementById('buyBtn').addEventListener('click', () => executeOrder('BUY', false));
+    document.getElementById('sellBtn').addEventListener('click', () => executeOrder('SELL', false));
+    document.getElementById('closeAllBtn').addEventListener('click', () => closeAllPositions());
+    document.getElementById('mobileBuyBtn').addEventListener('click', () => executeOrder('BUY', false));
+    document.getElementById('mobileSellBtn').addEventListener('click', () => executeOrder('SELL', false));
+    document.getElementById('mobileCloseBtn').addEventListener('click', () => closeAllPositions());
+
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      if (state.isClosed) return;
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying) startTimer(); else stopTimer();
+      renderAll(false);
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      if (state.mode === 'stage') loadStage(state.currentStage);
+      else loadStock(state.symbol);
+    });
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.getElementById('feeToggle').addEventListener('change', (e) => {
+      state.includeFees = e.target.checked;
+      renderAll(false);
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      isMuted = !isMuted;
+      document.getElementById('muteBtn').textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.speed = Number(btn.dataset.speed);
+        document.querySelectorAll('.speed-btn').forEach((b) => {
+          b.className = 'speed-btn px-2 py-0.5 rounded-md font-semibold text-slate-400 hover:text-white';
+        });
+        btn.className = 'speed-btn px-2 py-0.5 rounded-md font-semibold bg-sky-600 text-white';
+        startTimer();
+      });
+    });
+
+    document.getElementById('helpBtn').addEventListener('click', openIntroModal);
+    document.getElementById('introStartStageBtn').addEventListener('click', () => {
+      closeIntroModal();
+      setMode('stage', false);
+    });
+document.getElementById('briefStartBtn').addEventListener('click', beginCurrentStage);
+document.getElementById('modalCloseBtn').addEventListener('click', closeSummaryModal);
+    document.getElementById('modalReplayBtn').addEventListener('click', () => {
+      if (state.mode === 'stage') loadStage(state.currentStage);
+      else loadStock(state.symbol);
+    });
+    document.getElementById('modalNextBtn').addEventListener('click', () => {
+      if (state.currentStage < STAGES.length) loadStage(state.currentStage + 1);
+    });
+
+    // Chart hover
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const padL = 22, padR = 64;
+      const plotW = rect.width - padL - padR;
+      const ratio = Math.max(0, Math.min(1, (x - padL) / Math.max(1, plotW)));
+      const idx = Math.round(ratio * (state.series.length - 1));
+      if (idx <= state.tickIndex) {
+        state.hoverIdx = idx;
+        const d = state.series[idx];
+        const diff = d.price - state.stock.lastClose;
+        const pct = (diff / state.stock.lastClose) * 100;
+        document.getElementById('hoverReadout').textContent =
+          `${d.time}｜${fmtPrice(d.price)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+        drawChart();
+      }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      state.hoverIdx = null;
+      document.getElementById('hoverReadout').textContent = '移動滑鼠查看點位';
+      drawChart();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      const introOpen = !document.getElementById('introModal').classList.contains('hidden');
+      const briefOpen = !document.getElementById('briefingModal').classList.contains('hidden');
+      if (introOpen || briefOpen) return;
+      const k = e.key.toLowerCase();
+      if (k === 'b' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        executeOrder('BUY', false);
+      } else if (k === 's' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        executeOrder('SELL', false);
+      } else if (k === 'c') {
+        e.preventDefault();
+        closeAllPositions();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        if (!state.isClosed) {
+          state.isPlaying = !state.isPlaying;
+          if (state.isPlaying) startTimer(); else stopTimer();
+          renderAll(false);
+        }
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Init
+    window.onload = async () => {
+      resizeCanvas();
+      await loadDailyStagesOncePerDay();
+      setMode('stage', true);
+      openIntroModal();
+    };
+  </script>
+</body>
+</html>

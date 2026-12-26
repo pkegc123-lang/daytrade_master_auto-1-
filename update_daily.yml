@@ -1,0 +1,40 @@
+name: Update Daily Taiwan Stock Stages
+
+on:
+  schedule:
+    # 每週一至週五 14:05（台灣時間 UTC+8 = 06:05 UTC）自動執行一次
+    - cron: '5 6 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --quiet yfinance requests beautifulsoup4
+
+      - name: Fetch latest 5 intraday stock stages
+        run: python scripts/fetch_daily.py
+
+      - name: Commit updated daily_stages.json
+        run: |
+          if [ -n "$(git status --porcelain data/daily_stages.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/daily_stages.json
+            git commit -m "chore: update daily Taiwan stock stages"
+            git push
+          else
+            echo "No new trading day data to commit."
+          fi
